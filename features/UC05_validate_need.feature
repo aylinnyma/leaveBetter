@@ -63,3 +63,22 @@ Feature: UC5 Validate need
     And the review queue is refreshed
     And the review queue no longer lists the need "Water pump broken"
     And the review queue lists the need "School supplies"
+
+
+  @uc5-feature
+  Scenario Outline: A4 - Flag is dismissed for a genuine need
+    Given the need "Broken water pump" has the status "<status>"
+    And the need "Broken water pump" carries the "Under review" marker
+    When the Moderator opens the review queue
+    Then the review queue lists the need "Broken water pump"
+    When the Moderator selects the need "Broken water pump"
+    And the Moderator dismisses the flag
+    Then the need "Broken water pump" no longer carries the "Under review" marker
+    And the need "Broken water pump" now has the status "<status>"
+    And the Reporter is notified that the flag was dismissed
+    And no moderation decision is logged
+
+    Examples: Published needs
+      | status      |
+      | Verified    |
+      | In Progress |

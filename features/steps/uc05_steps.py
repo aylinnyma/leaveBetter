@@ -5,7 +5,9 @@ from behave import given, when, then
 # ---------- helpers (the tiny fake "app") ----------
 
 def _pending(context):
-    return [d for d, n in context.needs.items() if n["status"] == "Pending Review"]
+    """The review queue: pending needs and flagged needs."""
+    return [d for d, n in context.needs.items()
+            if n["status"] == "Pending Review" or n.get("under_review")]
 
 
 def _select(context, description):
@@ -167,3 +169,24 @@ def step_already_processed(context):
 @then('the review queue is refreshed')
 def step_queue_refreshed(context):
     assert context.queue_refreshed
+
+@when('the Moderator dismisses the flag')
+def step_dismiss_flag(context):
+    need = context.needs[context.selected]
+    need["under_review"] = False
+    need["notified"] = "flag dismissed"
+
+
+@then('the need "{description}" no longer carries the "Under review" marker')
+def step_marker_removed(context, description):
+    assert not context.needs[description]["under_review"]
+
+
+@then('the Reporter is notified that the flag was dismissed')
+def step_notified_dismissed(context):
+    assert context.needs[context.selected]["notified"] == "flag dismissed"
+
+
+@then('no moderation decision is logged')
+def step_no_decision(context):
+    assert context.decisions == []

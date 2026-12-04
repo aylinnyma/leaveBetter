@@ -166,7 +166,7 @@ When creating a report, the location must be specified. The user clicks or drags
 To prevent scams and inaccurate information, all new reports enter a review queue. Reports flagged by users also appear in this queue. Moderators inspect the details before a report is shown publicly or while it is under review.
 
 ##### [3.1.7 Validate need (UC5)](use-cases/UC05-validate-need.md)
-A moderator checks the report description and photo. If valid, the moderator marks the request as Verified, and it becomes visible on the public map. If the moderator checks a flagged report and finds it genuine, the flag is dismissed and the "Under review" marker disappears.
+A moderator checks the report description and photo. If valid, the moderator marks the request as Verified, and it becomes visible on the public map. If the moderator checks a flagged report and finds it genuine, the flag is dismissed and the "Under review" marker disappears. The Reporter is notified that the flag was dismissed.
 
 ##### [3.1.8 Browse needs on map (UC7)](use-cases/UC07-browse-needs-on-map.md)
 Every logged-in user can open the interactive map to see active needs. A user can be a Reporter and a Volunteer at the same time. Clicking a pin opens a summary card with details.
@@ -177,7 +177,7 @@ Every logged-in user can open the interactive map to see active needs. A user ca
 A logged-in user can flag a report that looks like a scam, a duplicate or inappropriate. The user cannot flag their own report. Each user can only flag a limited number of reports per week (limit tbd, for example 5) to prevent spam and fake flags. A flagged report stays visible, but shows the marker "Under review", so other users know it is being checked. A flag is not a decision: only a moderator can confirm a scam.
 
 ##### 3.1.10 Reject report (UC11)
-If a moderator confirms that a report is fraudulent, a duplicate or violates the guidelines, the moderator rejects it with a reason. The status changes to Rejected and the report is hidden from the public map.
+If a moderator confirms that a published report (Verified or In Progress) that was flagged is fraudulent, a duplicate or violates the guidelines, the moderator rejects it with a reason. The status changes to Rejected and the report is hidden from the public map. All open aid commitments for the rejected need are set to Cancelled, and the affected Volunteers are notified.
 
 ##### 3.1.11 Filter by urgency and category (UC8)
 Users can filter map markers by category (e.g., only "Clean water") or urgency (e.g., "Critical") to find relevant requests quickly.
