@@ -123,7 +123,8 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 _react_build = BASE_DIR / 'react_build'
-STATICFILES_DIRS = [_react_build] if _react_build.exists() else []
+_react_static = _react_build / 'static'
+STATICFILES_DIRS = [_react_static] if _react_static.exists() else []
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
