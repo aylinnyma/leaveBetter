@@ -8,9 +8,9 @@ npm install
 echo "=== Building React frontend ==="
 npm run build
 
-echo "=== Copying React build to Django static folder ==="
-mkdir -p ../backend/staticfiles/react
-cp -r build/. ../backend/staticfiles/react/
+echo "=== Copying React build to Django folder ==="
+mkdir -p ../backend/react_build
+cp -r build/. ../backend/react_build/
 
 echo "=== Installing Python dependencies ==="
 cd ../backend
