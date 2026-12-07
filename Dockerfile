@@ -1,5 +1,6 @@
 FROM python:3.12-slim
 
+# cache-bust: 2026-12-07
 # Install Node.js 20
 RUN apt-get update && apt-get install -y curl && \
     curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
