@@ -8,16 +8,10 @@ RUN apt-get update && apt-get install -y curl && \
 
 WORKDIR /app
 
-# Copy everything
 COPY . .
 
-# Run the build script (React build + pip install + collectstatic)
-# migrate runs at startup so it has access to DATABASE_URL
 RUN bash build.sh
 
 EXPOSE 8000
 
-# migrate first, then start gunicorn
-CMD cd src/backend && \
-    python manage.py migrate --settings=leavebetter.settings_production && \
-    gunicorn leavebetter.wsgi --bind 0.0.0.0:$PORT --workers 2
+CMD ["bash", "-c", "cd src/backend && python manage.py migrate --settings=leavebetter.settings_production && gunicorn leavebetter.wsgi --bind 0.0.0.0:${PORT:-8000} --workers 2"]

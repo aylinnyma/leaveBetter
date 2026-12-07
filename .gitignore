@@ -10,6 +10,7 @@ __pycache__/
 db.sqlite3
 media/
 src/backend/staticfiles/
+src/backend/react_build/
 
 # React build output
 src/frontend/build/

@@ -60,7 +60,7 @@ ROOT_URLCONF = 'leavebetter.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'staticfiles' / 'react'],
+        'DIRS': [BASE_DIR / 'react_build'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -122,7 +122,7 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-_react_build = BASE_DIR / 'staticfiles' / 'react'
+_react_build = BASE_DIR / 'react_build'
 STATICFILES_DIRS = [_react_build] if _react_build.exists() else []
 
 MEDIA_URL = '/media/'
