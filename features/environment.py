@@ -1,5 +1,6 @@
 from selenium import webdriver
 
+'''
 def before_all(context):
     # This will launch the Chrome browser before tests start
     context.browser = webdriver.Chrome()
@@ -10,16 +11,18 @@ def after_all(context):
     context.browser.quit()
 
 # features/environment.py
+'''
+
 
 def before_all(context):
-    # Browser only when we run: behave -D browser=chrome
-    context.use_browser = context.config.userdata.get("browser") == "chrome"
-    if context.use_browser:
-        from selenium import webdriver
+    context.base_url = "http://localhost:3000"
+    context.browser = None
+
+    if context.config.userdata.get("browser") == "chrome":
         context.browser = webdriver.Chrome()
         context.browser.implicitly_wait(5)
 
 
 def after_all(context):
-    if getattr(context, "use_browser", False):
+    if context.browser:
         context.browser.quit()

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getProfile, updateProfile } from '../../auth/api/authApi';
-import { useAuth } from '../../../../App';
+import { useAuth } from '../../../App';
 
 export default function ProfilePage() {
   const { setUser } = useAuth();
