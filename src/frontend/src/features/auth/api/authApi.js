@@ -40,11 +40,32 @@ export async function refreshToken(refresh) {
 }
 
 // Get current user info
-// Returns: { id, username, email, is_moderator }
+// Returns: { id, username, email, is_moderator, profile }
 export async function getMe() {
   const token = localStorage.getItem('access');
   const res = await fetch(`${BASE}/me/`, {
     headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw await res.json();
+  return res.json();
+}
+
+// Get/update profile
+export async function getProfile() {
+  const token = localStorage.getItem('access');
+  const res = await fetch(`${BASE}/profile/`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw await res.json();
+  return res.json();
+}
+
+export async function updateProfile(formData) {
+  const token = localStorage.getItem('access');
+  const res = await fetch(`${BASE}/profile/`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
   });
   if (!res.ok) throw await res.json();
   return res.json();

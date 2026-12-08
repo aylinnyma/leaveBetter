@@ -2,10 +2,13 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link, useParams, useNavigate } from 'react-router-dom';
 import LoginForm from './features/auth/components/LoginForm';
 import RegisterForm from './features/auth/components/RegisterForm';
+import ProfilePage from './features/auth/components/ProfilePage';
 import SubmitNeedForm from './features/needs/components/SubmitNeedForm';
 import MapPage from './features/needs/components/MapPage';
 import ModerationQueue from './features/needs/components/ModerationQueue';
 import OfferAidForm from './features/needs/components/OfferAidForm';
+import MyNeeds from './features/needs/components/MyNeeds';
+import NeedHistory from './features/needs/components/NeedHistory';
 import { getMe } from './features/auth/api/authApi';
 
 export const AuthContext = createContext(null);
@@ -23,9 +26,14 @@ function NavBar({ user, onLogout }) {
           <>
             <Link to="/map" style={styles.navLink}>Map</Link>
             <Link to="/submit" style={styles.navLink}>Submit Need</Link>
+            <Link to="/my-needs" style={styles.navLink}>My Needs</Link>
             {user.is_moderator && (
-              <Link to="/moderate" style={styles.navLink}>Moderation</Link>
+              <>
+                <Link to="/moderate" style={styles.navLink}>Moderation</Link>
+                <Link to="/history" style={styles.navLink}>History</Link>
+              </>
             )}
+            <Link to="/profile" style={styles.navLink}>Profile</Link>
             <span style={styles.navUser}>Hi, {user.username}</span>
             <button onClick={onLogout} style={styles.navBtn}>Logout</button>
           </>
@@ -119,6 +127,18 @@ export default function App() {
             <Route
               path="/moderate"
               element={<ModeratorRoute><ModerationQueue /></ModeratorRoute>}
+            />
+            <Route
+              path="/history"
+              element={<ModeratorRoute><NeedHistory /></ModeratorRoute>}
+            />
+            <Route
+              path="/my-needs"
+              element={<ProtectedRoute><MyNeeds /></ProtectedRoute>}
+            />
+            <Route
+              path="/profile"
+              element={<ProtectedRoute><ProfilePage /></ProtectedRoute>}
             />
             <Route
               path="/needs/:id/offer"

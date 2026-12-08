@@ -2,7 +2,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import AidCommitment, AidNeed, ModerationLog
-from .serializers import AidCommitmentSerializer, AidNeedSerializer, AidNeedMapSerializer
+from .serializers import AidCommitmentSerializer, AidNeedSerializer, AidNeedMapSerializer, AidNeedDetailSerializer
 
 
 class IsModerator(permissions.BasePermission):
@@ -152,3 +152,23 @@ class CommitToNeedView(APIView):
             need.save()
 
         return Response(AidCommitmentSerializer(commitment).data, status=status.HTTP_201_CREATED)
+
+
+class MyNeedsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        needs = AidNeed.objects.filter(reporter=request.user).order_by('-created_at')
+        serializer = AidNeedDetailSerializer(needs, many=True, context={'request': request})
+        return Response(serializer.data)
+
+
+class NeedHistoryView(APIView):
+    permission_classes = [IsModerator]
+
+    def get(self, request):
+        needs = AidNeed.objects.exclude(
+            status=AidNeed.Status.PENDING_REVIEW
+        ).order_by('-updated_at')
+        serializer = AidNeedDetailSerializer(needs, many=True, context={'request': request})
+        return Response(serializer.data)

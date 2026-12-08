@@ -83,3 +83,17 @@ export async function rejectNeed(needId, reason) {
   if (!res.ok) throw await res.json();
   return res.json();
 }
+
+export async function fetchMyNeeds() {
+  const res = await fetch(`${BASE}/needs/my/`, { headers: authHeaders() });
+  handleUnauthorized(res);
+  if (!res.ok) throw await res.json();
+  return res.json();
+}
+
+export async function fetchNeedHistory() {
+  const res = await fetch(`${BASE}/needs/history/`, { headers: authHeaders() });
+  handleUnauthorized(res);
+  if (!res.ok) throw await res.json();
+  return res.json();
+}
