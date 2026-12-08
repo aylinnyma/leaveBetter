@@ -1,6 +1,6 @@
 # LeaveBetter — Software Architecture Document
 
-**Status:** Implementation complete, 7 December 2026. Backend (Django REST Framework) and frontend (React) are fully implemented and runnable.
+**Status:** Design baseline, 22 November 2026. The class and database designs are agreed; application implementation has not started yet.
 **Course:** Software Engineering I
 
 ---
@@ -78,18 +78,18 @@ Views used in this document:
 | Cross-origin access | `django-cors-headers` | Lets the separate frontend call the backend (all origins allowed in development only). |
 | Database | **SQLite** | One file (`db.sqlite3`), enough for a university project. |
 | Evidence photos | `Pillow` + `MEDIA_ROOT` | Stores uploaded evidence in the `media` folder; the database stores only the file path. |
-| Map | Leaflet + OpenStreetMap (open-source) | Shows needs on a map and geotags locations. Replaced Google Maps to avoid API key cost. |
+| Map | Google Maps API (external system) | Shows needs on a map and geotags locations. |
 | Tests | `behave` (Cucumber for Python) | Gherkin feature files, currently for UC1 and UC5. |
 | Frontend | `React, HTML5, CSS3, JavaScript (ES6+)` | Map and forms in the browser. |
 
 ### 3.2 CRUD
 
-Django provides CRUD through the admin site and REST endpoints:
+Django can provide CRUD almost for free once models exist:
 
-- The **admin site** is enabled in `INSTALLED_APPS`. All models (`AidNeed`, `Profile`, `AidCommitment`, `ModerationLog`, `Flag`, `BlockedUser`) are registered.
-- **Django REST Framework** exposes endpoints for create (needs, commitments, auth) and update (approve/reject, status transitions).
+- The **admin site** is already enabled in `INSTALLED_APPS`. Registering a model gives create, read, update and delete pages.
+- **Django REST Framework** can expose the same four operations as API endpoints with very little code.
 
-**Current status: implemented.** Core create/read/update operations are live across UC1, UC5, UC7, UC9, UC12, UC13.
+**Current status: not used yet**, because the models have not been written. The first Create use case will be UC1 (submit aid need).
 
 ### 3.3 Constraints and design decisions
 
@@ -130,13 +130,13 @@ The system covers UC1 to UC14. Actors: Reporter, Volunteer, Moderator.
 
 ### 5.1 Overview
 
-The backend is a Django project with a layered flow: a request enters through `urls.py`, is handled by a controller, validated by a serializer, and uses a model that reads and writes the database. The frontend talks to the backend over HTTP with JSON, and renders the map using Leaflet + OpenStreetMap.
+The backend is a Django project with a layered flow: a request enters through `urls.py`, is handled by a controller, validated by a serializer, and uses a model that reads and writes the database. The frontend talks to the backend over HTTP with JSON, and to Google Maps directly.
 
 ![Backend View](../assets/backend_diagram.png)
 
 ### 5.2 Architecturally Significant Design Packages
 
-The class diagram below shows the **Model** classes (the 7 classes of the design). The **Controller** and **View** parts are implemented in `src/backend/needs/views.py`, `src/backend/accounts/views.py`, and their serializers.
+The class diagram below shows the **Model** classes (the 7 classes of the design). The **Controller** and **View** parts are planned and not written yet; their names are proposals.
 
 ![MVC Architecture Diagram](../assets/mvc_diagram.png)
 
@@ -154,36 +154,35 @@ The class diagram below shows the **Model** classes (the 7 classes of the design
 
 ### 5.3 Use-Case Realizations
 
-**UC1, Submit aid need (implemented flow):**
+**UC1, Submit aid need (planned flow):**
 
-1. The frontend (`SubmitNeedForm.jsx`) sends a multipart POST to `/api/needs/`.
-2. `urls.py` routes the request to `NeedViewSet.create()`.
-3. `AidNeedSerializer` validates the fields (title, category, urgency, latitude, longitude, optional evidence).
-4. The model saves an `AidNeed` with status `pending_review` and the reporter's id.
-5. A `201` JSON response is returned with the full need object.
+1. The frontend sends the title, description, category, urgency and evidence to backend.
+2. `urls.py` routes the request to the controller for needs.
+3. The serializer validates the fields.
+4. The model saves an `AidNeed` with status *Pending Review* and the reporter's id.
+5. The location is geotagged (UC3) and the answer goes back as JSON.
 
-**UC3, Geotag location on map (implemented flow):**
-1. `LocationPicker.jsx` renders an interactive Leaflet map.
-2. The user clicks on the map or drags a pin to set coordinates.
-3. The confirmed `latitude` and `longitude` are passed up to `SubmitNeedForm` via the `onLocationSelect` callback.
+**UC3, Geotag location on map (planned flow):**
+1. The user specifies an address or drops a pin on the map.
+2. The Google Maps API and Geocoding API resolve coordinates (latitude and longitude).
+3. The validated coordinates are attached to the aid report draft.
 
-**UC5, Validate need (implemented flow):**
+**UC5, Validate need (planned flow):**
 
-1. A moderator opens `/moderate` and sees the pending queue from `GET /api/needs/pending/`.
-2. The moderator approves (`POST /api/needs/{id}/approve/`) or rejects with reason (`POST /api/needs/{id}/reject/`).
-3. On approve: status changes to `verified`, the need appears on the map (UC7).
-4. On reject: status changes to `rejected`, removed from map.
+1. A moderator opens the pending list and approves a need.
+2. The controller creates a `ModerationLog` row (`decision = approved`).
+3. The need's status changes to *Verified*, so it appears on the map (UC7).
 
-**UC7, Browse needs on map (implemented flow):**
-1. `MapPage.jsx` fetches `GET /api/needs/map/` (returns only `verified` and `in_progress` needs).
-2. Each need is rendered as a color-coded Leaflet marker via `NeedMarker.jsx` (red = critical, yellow = medium, blue = low, green = in_progress).
-3. Clicking a pin opens `NeedDetailCard.jsx` with full details and an "Offer help" button.
+**UC7, Browse needs on map (planned flow):**
+1. The volunteer opens the interactive map page.
+2. The system loads verified and active aid needs as color-coded pins based on urgency.
+3. The volunteer selects a pin to view the full details and optionally proceeds to offer help (UC9) or flag the report.
 
-**UC9, Offer aid commitment (implemented flow):**
-1. The volunteer clicks "Offer help" on a need and navigates to `/needs/:id/offer`.
-2. `OfferAidForm.jsx` submits `POST /api/needs/{id}/commit/` with contributions, message, and contact.
-3. The backend validates the volunteer is not the reporter (`403` if self-commitment attempted).
-4. The `AidCommitment` is saved with status `offered`; need transitions from `verified` → `in_progress` automatically.
+**UC9, Offer aid commitment (planned flow):**
+1. The volunteer selects a verified/in-progress need and opens the offer form.
+2. The volunteer selects contribution types (time, skills, materials) and submits the offer.
+3. The backend validates that the user is not the reporter and that the need is active.
+4. The system saves the `AidCommitment` with status *Offered*, updates the need status to *In Progress* (if previously *Verified*), and notifies the reporter.
 
 ---
 
@@ -195,33 +194,19 @@ The class diagram below shows the **Model** classes (the 7 classes of the design
 
 ## 7. Deployment View
 
-- **Player device (1..\*):** a browser that runs the React frontend (served by `npm start` on port 3000 during development).
-- **Server host (1):** runs the Django backend on port 8000. Serves the REST API at `/api/`, the admin at `/admin/`, and uploaded media at `/media/`.
-- **Map tiles:** OpenStreetMap tile servers (open-source, no API key required).
+- **Player device (1..\*):** a browser that runs the frontend.
+- **Server host (1):** runs the Django backend, the SQLite file and the `media` folder. In development this is the local Django development server.
+- **Google Maps API:** external system used for the map and geotagging.
 
 ![Deployment View](../assets/deployment_view.png)
 
-No public server is deployed yet. For a public deployment, Django's `DEBUG` must be set to `False`, `ALLOWED_HOSTS` configured, HTTPS enabled, and a production-grade database (PostgreSQL) used instead of SQLite.
+No public server is deployed yet. For a public deployment, HTTPS would be required.
 
 ---
 
 ## 8. Implementation View
 
-The project is split into two Django apps inside `src/backend/`:
-
-| App | Responsibility |
-|-----|---------------|
-| `accounts` | Custom `User` model, `Profile` (moderator flag), register/login/me endpoints, JWT auth via `djangorestframework-simplejwt` |
-| `needs` | `AidNeed`, `AidCommitment`, `ModerationLog`, `Flag`, `BlockedUser` models; map, submit, approve/reject, commit endpoints |
-
-The React frontend lives in `src/frontend/src/features/` and is split by feature:
-
-| Feature | Key files |
-|---------|-----------|
-| `auth` | `LoginForm.jsx`, `RegisterForm.jsx`, `authApi.js` |
-| `needs` | `SubmitNeedForm.jsx`, `LocationPicker.jsx`, `MapPage.jsx`, `NeedMarker.jsx`, `NeedDetailCard.jsx`, `ModerationQueue.jsx`, `OfferAidForm.jsx`, `needsApi.js` |
-
-Routing and auth context are managed in `App.jsx` using React Router v6 and a JWT stored in `localStorage`.
+**N/A.** Deferred until the code structure (Django apps) is agreed.
 
 ---
 
@@ -249,12 +234,10 @@ Routing and auth context are managed in `App.jsx` using React Router v6 and a JW
 
 ## 10. Size and Performance
 
-The project is a university prototype. SQLite handles all data storage. The React dev server proxies API calls to Django so there is no CORS issue in development. No load testing has been performed.
+**N/A.** No sizing or benchmarks until an implementation exists.
 
 ---
 
 ## 11. Quality
 
-- **Security:** Passwords are hashed by Django's built-in auth. JWT tokens expire after 5 minutes (access) / 7 days (refresh). Blocked user data stores hashed email and phone via `BlockedUser`. Media uploads are validated for type (JPG, PNG, PDF) and size (≤ 5 MB).
-- **Testability:** Gherkin feature files with `behave` cover UC1 and UC5. Django's test runner is available for unit tests.
-- **Accessibility:** `is_flagged` needs display a ⚠ icon and "Under review" text — not color alone — for color-blind users (implemented in `NeedMarker.jsx`).
+**N/A** at this stage. Relevant qualities for later: security (hashed passwords, hashed blocking data, moderation before publication) and testability (Gherkin feature files with `behave`).

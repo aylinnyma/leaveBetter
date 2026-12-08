@@ -40,6 +40,26 @@ classDiagram
         approved
         rejected
     }
+    
+        class CommitmentStatusEnum {
+        <<enumeration>>
+        Offered
+        Completed
+        Cancelled
+    }
+
+    class ContributionTypeEnum {
+        <<enumeration>>
+        Volunteer time
+        Skills
+        Materials
+    }
+
+    class CommitmentContribution {
+        +int id
+        +AidCommitment commitment
+        +ContributionTypeEnum type
+    }
 
     %% ── Core classes ────────────────────────────────────────────────
 
@@ -105,6 +125,9 @@ classDiagram
         +DateTime created_at
         +offerAid()
         +updateStatus()
+        +String contact_details
+        +String availability
+        +CommitmentStatusEnum status
     }
 
     class BlockedUser {
@@ -133,6 +156,10 @@ classDiagram
     AidNeed --> CategoryEnum : category
     AidNeed --> UrgencyEnum : urgency
     ModerationLog --> DecisionEnum : decision
+    
+    AidCommitment "1" --> "1..*" CommitmentContribution : includes
+    AidCommitment --> CommitmentStatusEnum : status
+    CommitmentContribution --> ContributionTypeEnum : type
 ```
 
 ## Actor roles

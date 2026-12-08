@@ -183,7 +183,7 @@ If a moderator confirms that a published report (Verified or In Progress) that w
 Users can filter map markers by category (e.g., only "Clean water") or urgency (e.g., "Critical") to find relevant requests quickly.
 
 ##### [3.1.12 Offer aid commitment (UC9)](use-cases/UC09-offer-aid-commitment.md)
-A user can click "Offer Aid" on a request with the status Verified or In Progress to state what supplies or time they can provide, notifying the Reporter. The first offer changes the status from Verified to In Progress. A user cannot offer aid on their own request. If the request is marked "Under review", the system first shows a warning message and the user must confirm before continuing.
+A user can click "Offer Aid" on a request with the status Verified or In Progress to select one or more contribution types (volunteer time, skills, materials) and enter an optional message, contact details and availability is required, message and contact are optional, notifying the Reporter. The first offer changes the status from Verified to In Progress. A user cannot offer aid on their own request. If the request is marked "Under review", the system first shows a warning message and the user must confirm before continuing. If contact details are entered, they must be a valid email address or phone number.
 
 ##### 3.1.13 Update fulfillment status (UC10)
 Once aid is delivered, the Reporter of the request or the Volunteer who committed can change the status from "In Progress" to "Resolved". Resolved requests are archived and no longer shown on the map.

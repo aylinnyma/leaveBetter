@@ -1,21 +1,118 @@
 @startuml
+hide circle
 skinparam shadowing false
-rectangle "Frontend (browser)\nmap and forms" as fe
+skinparam nodesep 70
+skinparam ranksep 90
 
-rectangle "Django backend" {
-  rectangle "urls.py\n(routing)" as urls
-  rectangle "CONTROLLER\nviews.py / viewsets" as ctl
-  rectangle "VIEW (data format)\nserializers.py" as ser
-  rectangle "MODEL\nmodels.py (ORM)" as mdl
+entity "User" as user {
+  * id : bigint <<PK>>
+  --
+  * username : varchar(150) <<unique>>
+  * email : varchar(254)
+  * password : varchar(128)
+  * is_active : boolean
+  * is_blocked : boolean
+  * created_at : datetime
 }
 
-database "SQLite\ndb.sqlite3" as db
-cloud "Google Maps API" as gm
+entity "Profile" as profile {
+  * id : bigint <<PK>>
+  --
+  * user_id : bigint <<FK, unique>>
+  * is_moderator : boolean
+  phone_number : varchar(30)
+}
 
-fe --> urls : HTTP request (JSON)
-urls --> ctl : route
-ctl --> ser : validate / convert
-ctl --> mdl : create, read, update
-mdl --> db : SQL via ORM
-fe ..> gm : map display
+entity "AidNeed" as need {
+  * id : bigint <<PK>>
+  --
+  * reporter_id : bigint <<FK>>
+  * title : varchar(200)
+  * description : text
+  * category : varchar(20)
+  * urgency : varchar(20)
+  * status : varchar(20)
+  * latitude : double
+  * longitude : double
+  evidence : varchar(255)
+  * is_flagged : boolean
+  * created_at : datetime
+  * updated_at : datetime
+}
+
+entity "ModerationLog" as modlog {
+  * id : bigint <<PK>>
+  --
+  * need_id : bigint <<FK>>
+  * moderator_id : bigint <<FK>>
+  * decision : varchar(10)
+  reason : text
+  * logged_at : datetime
+}
+
+entity "Flag" as flag {
+  * id : bigint <<PK>>
+  --
+  * need_id : bigint <<FK>>
+  * reporter_id : bigint <<FK>>
+  * reason : text
+  * created_at : datetime
+}
+
+entity "AidCommitment" as commit {
+  * id : bigint <<PK>>
+  --
+  * need_id : bigint <<FK>>
+  * volunteer_id : bigint <<FK>>
+  message : text
+  contact_details : varchar(254)
+  * availability : varchar(200)
+  * status : varchar(20)
+  * created_at : datetime
+}
+
+entity "CommitmentContribution" as contrib {
+  * id : bigint <<PK>>
+  --
+  * commitment_id : bigint <<FK>>
+  * type : varchar(20)
+}
+
+entity "BlockedUser" as blocked {
+  * id : bigint <<PK>>
+  --
+  * email_hash : varchar(64)
+  phone_hash : varchar(64)
+  * blocked_by_id : bigint <<FK>>
+  * blocked_at : datetime
+  reason : text
+}
+
+user    ||-right-o{ need    : reports
+user    ||-down-o{  modlog  : moderates
+need    ||-down-o{  modlog  : reviewed in
+user    ||-up-o|    profile : has
+user    ||-left-o{  blocked : blocks
+need    ||-up-o{    flag    : flagged by
+need    ||-right-o{ commit  : fulfilled by
+user    ||--o{      flag    : raises
+user    ||--o{      commit  : volunteers
+commit  ||-down-|{ contrib : includes
+
+note bottom of need
+  category: Water, Food, Education,
+  Health, Construction, Other
+  urgency: Critical, Medium, Low
+  status: Pending Review, Verified,
+  In Progress, Resolved, Rejected
+end note
+
+note bottom of commit
+  status: Offered, Completed, Cancelled
+end note
+
+note bottom of contrib
+  type: Volunteer time, Skills, Materials
+end note
+
 @enduml

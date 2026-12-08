@@ -28,18 +28,18 @@ Behavior as executable scenarios: [UC9 feature file](/features/UC09_offer_aid_co
 
 1. The Volunteer selects a verified or in-progress aid need and clicks "Offer help" / "Offer Aid" to open the offer form (from step 8 of UC7).
 2. The system displays the aid offer form.
-3. The Volunteer selects one or more contribution types (volunteer time, skills, or materials) and enters an optional message along with their contact/availability details.
+3. The Volunteer selects one or more contribution types, enters their availability and optionally adds a message and contact details.
 4. The Volunteer submits the offer.
 5. The system validates the submitted offer data and confirms that the need is still active and available.
 6. The system saves the aid commitment with the status "Offered" and updates the need's status to "In Progress" if it was previously "Verified".
 7. The system notifies the Reporter about the new aid offer.
-8. The system displays a confirmation message to the Volunteer ("Offer submitted") with an option to view their offers.
+8. The system displays a confirmation message to the Volunteer ("Offer submitted").
 9. The use case ends.
 
 ### 2.4 Alternative Flows
 
 **A1: Required offer fields missing or invalid** (at step 5)
-1. The system detects missing required fields (e.g., no contribution type or contact/availability selected) or invalid input.
+1. The system detects missing required fields (e.g., no contribution type or no availability) or invalid input or contact details that are not a valid email address or phone number..
 2. The system displays validation errors next to the relevant fields.
 3. The Volunteer corrects the offer details.
 4. The flow continues at step 4.
@@ -62,8 +62,9 @@ Behavior as executable scenarios: [UC9 feature file](/features/UC09_offer_aid_co
 ## 3. Special Requirements
 
 - **Self-Commitment Restriction:** A user cannot offer aid on a request that they submitted themselves.
-- **Data Privacy (GDPR):** Personal contact details entered in the offer are shared only with the respective Reporter for coordination and are never exposed on public endpoints.
+- **Data Privacy (GDPR):** Personal contact details in the offer, if provided, are shared only with the respective Reporter for coordination and are never exposed on public endpoints.
 - **Warning Dialog:** Any request carrying the "Under review" marker must trigger an explicit confirmation dialog before a Volunteer can submit an offer.
+- The offer form shows a note under the contact field: "If left empty, the Reporter will see your account email." If it is left empty, the account email is shared with the Reporter only.
 
 ## 4. Preconditions
 

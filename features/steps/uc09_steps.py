@@ -1,4 +1,5 @@
 from behave import given, when, then
+import re
 
 VOLUNTEER = "Volunteer 1"
 OPEN_STATUSES = ("Verified", "In Progress")      # needs that accept offers
@@ -15,8 +16,12 @@ def _need(context, description):
 
 
 def _new_form():
-    return {"contributions": [], "message": "", "contact": ""}
+    return {"contributions": [], "message": "", "availability": "", "contact": ""}
 
+def _valid_contact(contact):
+    email = re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", contact)
+    phone = re.fullmatch(r"\+?\d{7,15}", contact.replace(" ", ""))
+    return bool(email or phone)
 
 def _open_form(context, description):
     need = _need(context, description)
@@ -130,15 +135,17 @@ def step_contact(context, contact):
 @when('the Volunteer submits the offer')
 def step_submit(context):
     assert context.form is not None, "The offer form is not open"
-    context.errors.difference_update({"contribution_types", "contact", "need_unavailable"})
+    context.errors.difference_update({"contribution_types", "availability", "contact", "need_unavailable"})
     form = context.form
 
     # step 5: validate the input (A1)
     if not form["contributions"]:
         context.errors.add("contribution_types")
-    if not form["contact"]:
+    if not form["availability"]:
+        context.errors.add("availability")
+    if form["contact"] and not _valid_contact(form["contact"]):
         context.errors.add("contact")
-    if {"contribution_types", "contact"} & context.errors:
+    if {"contribution_types", "availability", "contact"} & context.errors:
         return
 
     # step 5: is the need still available? (A3)
@@ -157,6 +164,7 @@ def step_submit(context):
         "contact": form["contact"],
         "status": "Offered",
         "visible_to": [need["reporter"]],
+        "availability": form["availability"],
     })
 
     if need["status"] == "Verified":
@@ -204,9 +212,9 @@ def step_confirmation(context, text):
     assert context.confirmation == text
 
 
-@then('validation errors are shown next to the contribution type and contact fields')
+@then('validation errors are shown next to the contribution type and availability fields')
 def step_validation_errors(context):
-    assert {"contribution_types", "contact"} <= context.errors
+    assert {"contribution_types", "availability"} <= context.errors
 
 
 @then('no aid commitment is saved')
@@ -269,3 +277,12 @@ def step_commitment_status(context, description, status):
             if c["need"] == description and c["volunteer"] == context.volunteer]
     assert mine, f"No commitment from this Volunteer for '{description}'"
     assert mine[-1]["status"] == status
+
+@when('the Volunteer enters the availability "{availability}"')
+def step_availability(context, availability):
+    assert context.form is not None, "The offer form is not open"
+    context.form["availability"] = availability
+
+@then('a validation error is shown next to the contact details field')
+def step_contact_error(context):
+    assert "contact" in context.errors

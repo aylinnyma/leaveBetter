@@ -19,6 +19,12 @@ package "CONTROLLER (planned): views.py" #FFF4E0 {
 
 package "MODEL: models.py" #E9F7EC {
 
+  enum ContributionTypeEnum {
+    Volunteer time
+    Skills
+    Materials
+  }
+
   enum StatusEnum {
     Pending Review
     Verified
@@ -99,6 +105,8 @@ package "MODEL: models.py" #E9F7EC {
     +DateTime created_at
     +offerAid()
     +updateStatus()
+    +String contact_details
+    +String availability
   }
   class BlockedUser {
     +int id
@@ -106,6 +114,11 @@ package "MODEL: models.py" #E9F7EC {
     +String phone_hash
     +DateTime blocked_at
     +String reason
+  }
+
+  class CommitmentContribution {
+    +int id
+    +ContributionTypeEnum type
   }
 
   User "1" -- "0..1" Profile : has
@@ -117,6 +130,7 @@ package "MODEL: models.py" #E9F7EC {
   AidNeed "1" -- "0..*" ModerationLog : reviewed in
   AidNeed "1" -- "0..*" Flag : flagged by
   AidNeed "1" -- "0..*" AidCommitment : fulfilled by
+  AidCommitment "1" -- "1..*" CommitmentContribution : includes
 }
 
 Frontend ..> NeedViewSet : HTTP / JSON
