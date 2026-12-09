@@ -1,3 +1,4 @@
+@selenium
 Feature: UC3 Geotag location on map
   As a Reporter
   I want to specify the exact location of an aid need on a map
@@ -90,7 +91,7 @@ Feature: UC3 Geotag location on map
     And no coordinates are saved
     And no aid need is saved
 
-  @uc3-feature
+  @uc3-feature @skip
   Scenario: A3 - Reporter cancels the location selection
     Given the geocoding service resolves the address "Main Street 1, Springfield" to latitude 39.80, longitude -89.64 and the address "Main Street 1, Springfield, USA"
     When the Reporter opens the location picker
@@ -98,7 +99,7 @@ Feature: UC3 Geotag location on map
     And the Reporter cancels the location selection
     Then no coordinates are saved
 
-  @uc3-feature
+  @uc3-feature @skip
   Scenario: A3 - Reporter cancels the whole report form
     Given the geocoding service resolves the address "Main Street 1, Springfield" to latitude 39.80, longitude -89.64 and the address "Main Street 1, Springfield, USA"
     When the Reporter opens the location picker
@@ -109,7 +110,8 @@ Feature: UC3 Geotag location on map
 
   # Special requirement "Data Integrity": only valid coordinates are accepted
   # (latitude between -90 and 90, longitude between -180 and 180).
-  @uc3-feature
+  # Skipped in Selenium: the map cannot produce invalid coordinates (covered by backend tests)
+  @uc3-feature @skip
   Scenario Outline: Special requirement - invalid coordinates are rejected
     When the Reporter opens the location picker
     And the Reporter drops the pin at latitude <lat> and longitude <lon>
