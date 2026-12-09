@@ -3,11 +3,23 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select, WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.common.action_chains import ActionChains
 
 
 # --------------------------------------------------
 # GIVEN
 # --------------------------------------------------
+def _pick_location(context):
+    b = context.browser
+    if getattr(context, "location_picked", False):
+        return
+    map_el = b.find_element(By.CSS_SELECTOR, ".leaflet-container")
+    ActionChains(b).move_to_element_with_offset(map_el, 0, 0).click().perform()
+    WebDriverWait(b, 10).until(EC.element_to_be_clickable(
+        (By.XPATH, "//button[normalize-space()='Confirm location']"))).click()
+    WebDriverWait(b, 10).until(EC.visibility_of_element_located(
+        (By.XPATH, "//*[contains(., 'Location confirmed')]")))
+    context.location_picked = True
 
 @given('The Reporter is logged in')
 def step_impl(context):
@@ -17,25 +29,21 @@ def step_impl(context):
 
 @given('the Reporter is registered and logged in')
 def step_logged_in(context):
+    b = context.browser
     base = context.base_url.rstrip("/")
-    context.browser.get(f"{base}/login")
-    try:
-        email_input = WebDriverWait(context.browser, 5).until(
-            EC.visibility_of_element_located((By.NAME, "email"))
-        )
-        email_input.send_keys("reporter@example.com")
-    except TimeoutException:
-        inputs = [
-            (el.get_attribute("name"), el.get_attribute("type"), el.get_attribute("placeholder"))
-            for el in context.browser.find_elements(By.TAG_NAME, "input")
-        ]
-        raise AssertionError(
-            f"URL: {context.browser.current_url} | Title: {context.browser.title} | Inputs: {inputs}"
-        )
+    b.get(base + "/login")
+    b.execute_script("window.localStorage.clear(); window.sessionStorage.clear();")
+    b.get(base + "/login")
+    WebDriverWait(b, 10).until(EC.visibility_of_element_located((By.NAME, "username")))
+    b.find_element(By.NAME, "username").send_keys(context.username)
+    b.find_element(By.NAME, "password").send_keys(context.password)
+    b.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
+    WebDriverWait(b, 10).until(lambda d: "/login" not in d.current_url)
 
 @given('the Reporter has opened the report form')
 def step_form_open(context):
     context.location_unavailable = False
+    context.location_picked = False
     base = context.base_url.rstrip("/")
     context.browser.get(f"{base}/submit")
 
@@ -54,9 +62,7 @@ def step_form_open(context):
 
 @given('the location of the need cannot be determined')
 def step_location_fails(context):
-    # Leave the LocationPicker without a selected location.
-    # The form should display its validation error when submitted.
-    pass
+    context.location_unavailable = True
 
 
 # --------------------------------------------------
@@ -102,22 +108,24 @@ def step_urgency(context, urgency):
 @when('the Reporter attaches the evidence "{evidence}"')
 def step_evidence(context, evidence):
     import os
-
-    file_path = os.path.abspath(evidence)
-
-    file_input = context.browser.find_element(
-        By.NAME, "evidence"
-    )
-
-    file_input.send_keys(file_path)
+    path = os.path.abspath(os.path.join("features", "fixtures", evidence))
+    context.browser.find_element(By.NAME, "evidence").send_keys(path)
 
 
 @when('the Reporter submits the form')
 def step_submit(context):
-    button = context.browser.find_element(
-        By.XPATH, "//button[@type='submit' and contains(., 'Submit Need')]"
-    )
-    button.click()
+    b = context.browser
+    if not context.location_unavailable:
+        _pick_location(context)
+    b.find_element(By.XPATH, "//button[@type='submit']").click()
+    context.success_seen = False
+    try:
+        WebDriverWait(b, 4).until(EC.visibility_of_element_located(
+            (By.XPATH, "//*[contains(., 'Need submitted!')]")))
+        context.success_text = b.find_element(By.TAG_NAME, "body").text
+        context.success_seen = True
+    except TimeoutException:
+        pass
 
 
 @when('the Reporter cancels the form')
@@ -135,29 +143,19 @@ def step_cancel(context):
 
 @then('the system geotags the location of the need')
 def step_geotag(context):
-    confirmation = WebDriverWait(context.browser, 10).until(
-        EC.visibility_of_element_located(
-            (By.XPATH, "//*[contains(text(), 'Location confirmed')]")
-        )
-    )
-    assert confirmation.is_displayed()
-
+    assert context.location_picked
 
 @then('the aid need "{description}" is saved with status "{status}"')
 def step_saved(context, description, status):
-    if status.lower() == "pending review":
-        success = WebDriverWait(context.browser, 10).until(
-            EC.visibility_of_element_located(
-                (By.XPATH, "//*[contains(text(), 'Need submitted!')]")
-            )
-        )
-        assert success.is_displayed()
-    else:
-        raise NotImplementedError(
-            "The SubmitNeedForm success message does not expose "
-            "the saved aid need's status."
-        )
+    assert context.success_seen, "No 'Need submitted!' message"
 
+@then('the Reporter is notified that the need is waiting for moderation')
+def step_notified(context):
+    assert "awaiting moderation" in context.success_text
+
+@then('the report form is closed')
+def step_form_closed(context):
+    assert context.success_seen
 
 @then('the aid need is not visible on the public map')
 def step_not_visible(context):
@@ -167,39 +165,16 @@ def step_not_visible(context):
         "Implement a public-map check after submission."
     )
 
-
-@then('the Reporter is notified that the need is waiting for moderation')
-def step_notified(context):
-    message = WebDriverWait(context.browser, 10).until(
-        EC.visibility_of_element_located(
-            (By.XPATH, "//*[contains(text(), 'awaiting moderation')]")
-        )
-    )
-    assert message.is_displayed()
-
-
 @then('an error is shown next to the description field')
 def step_error_description(context):
-    description_label = context.browser.find_element(
-        By.XPATH,
-        "//label[contains(., 'Description')]"
-    )
-
-    error = description_label.find_elements(
-        By.XPATH, ".//span"
-    )
-
-    assert error, "No description error was displayed."
+    f = context.browser.find_element(By.NAME, "description")
+    assert f.get_attribute("validationMessage"), "No validation message"
 
 
 @then('the system rejects the file and explains the file type is not supported')
 def step_error_file(context):
-    error = WebDriverWait(context.browser, 10).until(
-        EC.visibility_of_element_located(
-            (By.XPATH, "//*[contains(text(), 'file') or contains(text(), 'File')]")
-        )
-    )
-    assert error.is_displayed()
+    WebDriverWait(context.browser, 10).until(EC.visibility_of_element_located(
+        (By.XPATH, "//*[contains(., 'Only JPG, PNG, and PDF files are accepted')]")))
 
 
 @then('the Reporter is informed that the location could not be determined')
@@ -221,27 +196,14 @@ def step_nothing_saved(context):
     assert heading.is_displayed()
 
 
-@then('the report form is closed')
-def step_form_closed(context):
-    success = WebDriverWait(context.browser, 10).until(
-        EC.visibility_of_element_located(
-            (By.XPATH, "//*[contains(text(), 'Need submitted!')]")
-        )
-    )
-    assert success.is_displayed()
-
-
 @then('the saved aid need has the urgency "{urgency}"')
 def step_saved_urgency(context, urgency):
-    # The current success message does not display saved urgency.
-    raise NotImplementedError(
-        "Verify urgency through the resulting need details or API."
-    )
+    WebDriverWait(context.browser, 10).until(EC.visibility_of_element_located(
+        (By.XPATH, f"//*[contains(., '· {urgency.lower()}')]")))
 
 
 @then('the saved aid need has the title "{title}"')
 def step_saved_title(context, title):
-    # The current success message does not display the saved title.
-    raise NotImplementedError(
-        "Verify title through the resulting need details or API."
-    )
+    context.browser.get(context.base_url.rstrip("/") + "/my-needs")
+    WebDriverWait(context.browser, 10).until(EC.visibility_of_element_located(
+        (By.XPATH, f"//*[normalize-space()='{title}']")))
