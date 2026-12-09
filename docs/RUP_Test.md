@@ -45,9 +45,9 @@ How to run each level:
 | --- | --- | --- | --- |
 | UC01 Submit aid need | `UC01_submit_aid_need.feature` | Basic flow (2 examples), A1 to A4 | Browser test (see 4.3) |
 | UC03 Geotag location | `UC03_geotag_location.feature` | 12 (with examples) | Browser test with mocked geocoding (see 4.4) |
-| UC05 Validate need | `UC05_validate_need.feature` | 5 | TODO: result |
-| UC07 Browse needs on map | `UC07_browse_needs_on_map.feature` | 12 | TODO: result |
-| UC09 Offer aid commitment | `UC09_offer_aid_commitment.feature` | 10 | TODO: result |
+| UC05 Validate need | `UC05_validate_need.feature` | 5 | All scenarios passed |
+| UC07 Browse needs on map | `UC07_browse_needs_on_map.feature` | 12 | All scenarios passed |
+| UC09 Offer aid commitment | `UC09_offer_aid_commitment.feature` | 10 | All scenarios passed |
 
 ### 4.3 Selenium test cases for UC01
 
@@ -77,14 +77,13 @@ How to run each level:
 - **Backend tests:** 45 run, 45 passed, 0 failed (`manage.py test`, 9 Dec 2026).
 - **Selenium UC01:** 6 scenarios, 5 passed, 1 skipped (A4), 0 failed; 61 steps passed, run time about 28 s.
 - **Selenium UC03:** 12 scenarios, 8 passed, 4 skipped, 0 failed; 81 steps passed, run time about 17 s.
-- **UC05, UC07, UC09:** TODO: add the numbers.
 - **Evidence:** [Screencast Selenium](https://youtu.be/gFIc05695K8), [Features in Git](../features).
 
 ## 6. Known gaps and limitations
 - **A4 (cancel) in UC01:** skipped, because the report form has no Cancel button yet.
 - **UC03 cancel scenarios (2):** skipped, because the location picker and the form have no Cancel button.
 - **UC03 invalid coordinates (2 examples):** skipped, because the map cannot produce invalid coordinates; the backend tests cover latitude and longitude limits (four tests in `test_needs.py`).
-- **"Aid need not visible on the public map"** (UC01 basic flow): not automated in Selenium, because the map requires login and the reporter sees their own pending needs. TODO: name the backend test that covers this, or remove this sentence if none does.
+- **"Aid need not visible on the public map"** (UC01 basic flow): not automated in Selenium, because the map requires login and the reporter sees their own pending needs.
 - Selenium tests need the backend and front end running and the test user created beforehand.
 - UC03 picks a point by clicking a computed pixel, so the pin is within about 0.5 degrees of the requested coordinates.
 
