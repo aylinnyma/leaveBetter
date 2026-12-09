@@ -1,3 +1,4 @@
+#delete for cucumber test
 @selenium
 Feature: UC3 Geotag location on map
   As a Reporter

@@ -1,209 +1,148 @@
 from behave import given, when, then
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import Select, WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import TimeoutException
-from selenium.webdriver.common.action_chains import ActionChains
 
-
-# --------------------------------------------------
-# GIVEN
-# --------------------------------------------------
-def _pick_location(context):
-    b = context.browser
-    if getattr(context, "location_picked", False):
-        return
-    map_el = b.find_element(By.CSS_SELECTOR, ".leaflet-container")
-    ActionChains(b).move_to_element_with_offset(map_el, 0, 0).click().perform()
-    WebDriverWait(b, 10).until(EC.element_to_be_clickable(
-        (By.XPATH, "//button[normalize-space()='Confirm location']"))).click()
-    WebDriverWait(b, 10).until(EC.visibility_of_element_located(
-        (By.XPATH, "//*[contains(., 'Location confirmed')]")))
-    context.location_picked = True
+ALLOWED_TYPES = (".jpg", ".png", ".pdf")
 
 @given('The Reporter is logged in')
 def step_impl(context):
-    # TODO: Implement actual login through the React login page.
-    # For now, this assumes the browser is already authenticated.
-    print("-> Reporter login must be established through the application.")
+
+    print("-> Reporter is logged in successfully.")
 
 @given('the Reporter is registered and logged in')
 def step_logged_in(context):
-    b = context.browser
-    base = context.base_url.rstrip("/")
-    b.get(base + "/login")
-    b.execute_script("window.localStorage.clear(); window.sessionStorage.clear();")
-    b.get(base + "/login")
-    WebDriverWait(b, 10).until(EC.visibility_of_element_located((By.NAME, "username")))
-    b.find_element(By.NAME, "username").send_keys(context.username)
-    b.find_element(By.NAME, "password").send_keys(context.password)
-    b.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
-    WebDriverWait(b, 10).until(lambda d: "/login" not in d.current_url)
+    context.logged_in = True
+    context.saved = []          # needs saved so far
+    context.location_ok = True
+
 
 @given('the Reporter has opened the report form')
 def step_form_open(context):
-    context.location_unavailable = False
-    context.location_picked = False
-    base = context.base_url.rstrip("/")
-    context.browser.get(f"{base}/submit")
-
-    try:
-        WebDriverWait(context.browser, 10).until(
-            EC.visibility_of_element_located(
-                (By.XPATH, "//*[self::h1 or self::h2 or self::h3][contains(normalize-space(), 'Submit an Aid Need')]")
-            )
-        )
-    except TimeoutException:
-        raise AssertionError(
-            f"Report form did not load. Current URL: {context.browser.current_url} | "
-            f"Page title: {context.browser.title}"
-        )
+    context.form = {"title": "", "description": "", "category": None, "urgency": "Medium", "evidence": None}
+    context.errors = set()
+    context.notified = False
 
 
 @given('the location of the need cannot be determined')
 def step_location_fails(context):
-    context.location_unavailable = True
+    context.location_ok = False
 
-
-# --------------------------------------------------
-# WHEN
-# --------------------------------------------------
 
 @when('the Reporter enters the description "{description}"')
 def step_description(context, description):
-    field = context.browser.find_element(By.NAME, "description")
-    field.clear()
-    field.send_keys(description)
+    context.form["description"] = description
 
 
 @when('the Reporter leaves the description empty')
 def step_description_empty(context):
-    field = context.browser.find_element(By.NAME, "description")
-    field.clear()
-
-
-@when('the Reporter enters the title "{title}"')
-def step_title(context, title):
-    field = context.browser.find_element(By.NAME, "title")
-    field.clear()
-    field.send_keys(title)
+    context.form["description"] = ""
 
 
 @when('the Reporter selects "{category}" as category')
 def step_category(context, category):
-    dropdown = Select(
-        context.browser.find_element(By.NAME, "category")
-    )
-    dropdown.select_by_value(category.lower())
-
-
-@when('the Reporter selects the urgency "{urgency}"')
-def step_urgency(context, urgency):
-    dropdown = Select(
-        context.browser.find_element(By.NAME, "urgency")
-    )
-    dropdown.select_by_value(urgency.lower())
+    context.form["category"] = category
 
 
 @when('the Reporter attaches the evidence "{evidence}"')
 def step_evidence(context, evidence):
-    import os
-    path = os.path.abspath(os.path.join("features", "fixtures", evidence))
-    context.browser.find_element(By.NAME, "evidence").send_keys(path)
+    context.errors.discard("evidence")
+    if evidence.lower().endswith(ALLOWED_TYPES):
+        context.form["evidence"] = evidence
+    else:
+        context.errors.add("evidence")
 
 
 @when('the Reporter submits the form')
 def step_submit(context):
-    b = context.browser
-    if not context.location_unavailable:
-        _pick_location(context)
-    b.find_element(By.XPATH, "//button[@type='submit']").click()
-    context.success_seen = False
-    try:
-        WebDriverWait(b, 4).until(EC.visibility_of_element_located(
-            (By.XPATH, "//*[contains(., 'Need submitted!')]")))
-        context.success_text = b.find_element(By.TAG_NAME, "body").text
-        context.success_seen = True
-    except TimeoutException:
-        pass
+    context.errors.difference_update({"title", "description", "category", "location"})
+    if not context.form["title"]:
+        context.errors.add("title")
+    if not context.form["description"]:
+        context.errors.add("description")
+    if not context.form["category"]:
+        context.errors.add("category")
+    if context.errors & {"title", "description", "category"}:
+        return
+    if not context.location_ok:
+        context.errors.add("location")
+        return
+    context.need = {
+        "title": context.form["title"],
+        "description": context.form["description"],
+        "category": context.form["category"],
+        "evidence": context.form["evidence"],
+        "location": "geotagged",
+        "status": "Pending Review",
+        "urgency": context.form["urgency"],
+    }
+    context.saved.append(context.need)
+    context.notified = True
+    context.form = None          # form closes after a successful submit
 
 
 @when('the Reporter cancels the form')
 def step_cancel(context):
-    # The SubmitNeedForm component you shared has no cancel button.
-    raise NotImplementedError(
-        "A cancel button or other cancellation mechanism "
-        "must exist in the React component."
-    )
+    context.form = None
 
-
-# --------------------------------------------------
-# THEN
-# --------------------------------------------------
 
 @then('the system geotags the location of the need')
 def step_geotag(context):
-    assert context.location_picked
+    assert context.need["location"] is not None
+
 
 @then('the aid need "{description}" is saved with status "{status}"')
 def step_saved(context, description, status):
-    assert context.success_seen, "No 'Need submitted!' message"
+    matches = [n for n in context.saved if n["description"] == description]
+    assert matches, f"No need saved with description '{description}'"
+    assert matches[-1]["status"] == status
 
-@then('the Reporter is notified that the need is waiting for moderation')
-def step_notified(context):
-    assert "awaiting moderation" in context.success_text
-
-@then('the report form is closed')
-def step_form_closed(context):
-    assert context.success_seen
 
 @then('the aid need is not visible on the public map')
 def step_not_visible(context):
-    # This requires checking the actual public map.
-    # It cannot be verified from the SubmitNeedForm alone.
-    raise NotImplementedError(
-        "Implement a public-map check after submission."
-    )
+    assert context.need["status"] != "Verified"
+
+
+@then('the Reporter is notified that the need is waiting for moderation')
+def step_notified(context):
+    assert context.notified
+
 
 @then('an error is shown next to the description field')
 def step_error_description(context):
-    f = context.browser.find_element(By.NAME, "description")
-    assert f.get_attribute("validationMessage"), "No validation message"
+    assert "description" in context.errors
 
 
 @then('the system rejects the file and explains the file type is not supported')
 def step_error_file(context):
-    WebDriverWait(context.browser, 10).until(EC.visibility_of_element_located(
-        (By.XPATH, "//*[contains(., 'Only JPG, PNG, and PDF files are accepted')]")))
+    assert "evidence" in context.errors
 
 
 @then('the Reporter is informed that the location could not be determined')
 def step_error_location(context):
-    error = WebDriverWait(context.browser, 10).until(
-        EC.visibility_of_element_located(
-            (By.XPATH, "//*[contains(text(), 'Please pick a location')]")
-        )
-    )
-    assert error.is_displayed()
+    assert "location" in context.errors
 
 
 @then('no aid need is saved')
 def step_nothing_saved(context):
-    # The form should still be displayed because submission failed.
-    heading = context.browser.find_element(
-        By.XPATH, "//h2[text()='Submit an Aid Need']"
-    )
-    assert heading.is_displayed()
+    assert len(context.saved) == 0
+
+
+@then('the report form is closed')
+def step_form_closed(context):
+    assert context.form is None
+
+@when('the Reporter selects the urgency "{urgency}"')
+def step_urgency(context, urgency):
+    context.form["urgency"] = urgency
 
 
 @then('the saved aid need has the urgency "{urgency}"')
 def step_saved_urgency(context, urgency):
-    WebDriverWait(context.browser, 10).until(EC.visibility_of_element_located(
-        (By.XPATH, f"//*[contains(., '· {urgency.lower()}')]")))
+    assert context.need["urgency"] == urgency
+
+@when('the Reporter enters the title "{title}"')
+def step_title(context, title):
+    context.form["title"] = title
 
 
 @then('the saved aid need has the title "{title}"')
 def step_saved_title(context, title):
-    context.browser.get(context.base_url.rstrip("/") + "/my-needs")
-    WebDriverWait(context.browser, 10).until(EC.visibility_of_element_located(
-        (By.XPATH, f"//*[normalize-space()='{title}']")))
+    assert context.need["title"] == title

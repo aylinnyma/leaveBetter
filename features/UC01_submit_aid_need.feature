@@ -21,6 +21,11 @@ Feature: UC1 Submit aid need with evidence
     And the saved aid need has the urgency "<urgency>"
     And the Reporter is notified that the need is waiting for moderation
 
+    """
+    Add between line 20 and 21 for cucumber:
+        And the aid need is not visible on the public map
+    """
+
     Examples: Aid needs
       | title              | description              | category  | urgency  | evidence  |
       | Broken water pump  | Main well pump is broken | Water     | Critical | proof.jpg |
@@ -38,6 +43,19 @@ Feature: UC1 Submit aid need with evidence
     And the Reporter submits the form
     Then the aid need "Family needs food packages" is saved with status "Pending Review"
 
+    """
+    A2 for cucumber:
+  @uc1-feature
+  Scenario: A2 - Evidence file not accepted, then replaced
+    When the Reporter attaches the evidence "virus.exe"
+    Then the system rejects the file and explains the file type is not supported
+    When the Reporter attaches the evidence "proof.jpg"
+    And the Reporter enters the description "Roof damaged after storm"
+    And the Reporter selects "Construction" as category
+    And the Reporter enters the title "Help needed"
+    And the Reporter submits the form
+    Then the aid need "Roof damaged after storm" is saved with status "Pending Review"
+    """
   @uc1-feature
   Scenario: A2 - Evidence file not accepted, then replaced
     When the Reporter enters the title "Help needed"
