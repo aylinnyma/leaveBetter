@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { submitNeed } from '../api/needsApi';
+import { useNavigate } from 'react-router-dom';
 import LocationPicker from './LocationPicker';
 
 const CATEGORIES = ['water', 'food', 'education', 'health', 'construction', 'other'];
 const URGENCIES = ['critical', 'medium', 'low'];
 
 export default function SubmitNeedForm({ onSuccess }) {
+  const navigate = useNavigate();
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -157,6 +159,9 @@ export default function SubmitNeedForm({ onSuccess }) {
       <button type="submit" disabled={loading} style={styles.btn}>
         {loading ? 'Submitting…' : 'Submit Need'}
       </button>
+      <button type="button" onClick={() => navigate('/map')} style={styles.cancelBtn}>
+        Cancel
+      </button>
     </form>
   );
 }
@@ -174,6 +179,10 @@ const styles = {
     fontSize: 14, outline: 'none',
   },
   row: { display: 'flex', gap: 16 },
+  cancelBtn: {
+    padding: '10px 0', background: '#e2e8f0', color: '#374151',
+    border: 'none', borderRadius: 4, fontSize: 15, cursor: 'pointer',
+  },
   btn: {
     padding: '10px 0', background: '#0F2A44', color: '#fff',
     border: 'none', borderRadius: 4, fontSize: 15, cursor: 'pointer',

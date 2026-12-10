@@ -97,3 +97,48 @@ export async function fetchNeedHistory() {
   if (!res.ok) throw await res.json();
   return res.json();
 }
+
+// UC7/UC9: fetch a single map-visible need (404 if no longer available)
+export async function fetchNeed(needId) {
+  const res = await fetch(`${BASE}/needs/${needId}/`, { headers: authHeaders() });
+  handleUnauthorized(res);
+  if (!res.ok) throw Object.assign(new Error("Request failed"), { status: res.status, ...(await res.json().catch(() => ({}))) });
+  return res.json();
+}
+
+// UC6 (minimal): flag a need as suspicious
+export async function flagNeed(needId, reason) {
+  const res = await fetch(`${BASE}/needs/${needId}/flag/`, {
+    method: 'POST',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason }),
+  });
+  handleUnauthorized(res);
+  if (!res.ok) throw await res.json();
+  return res.json();
+}
+
+// UC9: the logged-in volunteer's own offers
+export async function fetchMyOffers() {
+  const res = await fetch(`${BASE}/commitments/my/`, { headers: authHeaders() });
+  handleUnauthorized(res);
+  if (!res.ok) throw await res.json();
+  return res.json();
+}
+
+// Notifications: { unread, results: [{ id, need, message, is_read, created_at }] }
+export async function fetchNotifications() {
+  const res = await fetch(`${BASE}/notifications/`, { headers: authHeaders() });
+  handleUnauthorized(res);
+  if (!res.ok) throw await res.json();
+  return res.json();
+}
+
+export async function markNotificationsRead() {
+  const res = await fetch(`${BASE}/notifications/read/`, {
+    method: 'POST', headers: authHeaders(),
+  });
+  handleUnauthorized(res);
+  if (!res.ok) throw await res.json();
+  return res.json();
+}

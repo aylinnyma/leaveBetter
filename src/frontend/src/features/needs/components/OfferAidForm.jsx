@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { offerCommitment } from '../api/needsApi';
 
-export default function OfferAidForm({ need, onCancel, onSuccess }) {
+export default function OfferAidForm({ need, onCancel, onSuccess, onViewOffers }) {
   const [confirmed, setConfirmed] = useState(!need.is_flagged);
   const [form, setForm] = useState({ contributions: '', message: '', contact: '' });
   const [errors, setErrors] = useState({});
@@ -50,7 +50,12 @@ export default function OfferAidForm({ need, onCancel, onSuccess }) {
           <p style={{ margin: '0 0 16px', fontSize: 14, color: '#374151' }}>
             Thank you! Your commitment has been recorded.
           </p>
-          <button onClick={onSuccess} style={styles.btn}>Back to map</button>
+          <div style={styles.row}>
+            <button onClick={onSuccess} style={styles.btn}>Back to map</button>
+            {onViewOffers && (
+              <button onClick={onViewOffers} style={styles.cancelBtn}>View my offers</button>
+            )}
+          </div>
         </div>
       </div>
     );

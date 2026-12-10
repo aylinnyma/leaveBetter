@@ -1,6 +1,6 @@
 import os
 from rest_framework import serializers
-from .models import AidCommitment, AidNeed, ModerationLog
+from .models import AidCommitment, AidNeed, ModerationLog, Notification
 
 _ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.pdf'}
 _MAX_EVIDENCE_BYTES = 5 * 1024 * 1024
@@ -43,7 +43,7 @@ class AidNeedMapSerializer(serializers.ModelSerializer):
     class Meta:
         model = AidNeed
         fields = [
-            'id', 'title', 'category', 'urgency',
+            'id', 'title', 'description', 'category', 'urgency',
             'status', 'latitude', 'longitude', 'is_flagged',
         ]
 
@@ -137,3 +137,22 @@ class AidCommitmentSerializer(serializers.ModelSerializer):
         model = AidCommitment
         fields = ['id', 'status', 'contributions', 'message', 'contact', 'created_at']
         read_only_fields = ['id', 'status', 'created_at']
+
+
+class MyCommitmentSerializer(serializers.ModelSerializer):
+    need_id = serializers.IntegerField(source='need.id', read_only=True)
+    need_title = serializers.CharField(source='need.title', read_only=True)
+    need_status = serializers.CharField(source='need.status', read_only=True)
+
+    class Meta:
+        model = AidCommitment
+        fields = [
+            'id', 'need_id', 'need_title', 'need_status',
+            'status', 'contributions', 'message', 'contact', 'created_at',
+        ]
+
+
+class NotificationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Notification
+        fields = ['id', 'need', 'message', 'is_read', 'created_at']

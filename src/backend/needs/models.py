@@ -94,3 +94,19 @@ class BlockedUser(models.Model):
 
     def __str__(self):
         return f'Blocked {self.email_hash[:8]}…'
+
+
+class Notification(models.Model):
+    recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name='notifications')
+    need = models.ForeignKey(
+        AidNeed, on_delete=models.CASCADE, null=True, blank=True, related_name='notifications'
+    )
+    message = models.CharField(max_length=500)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.recipient.username}: {self.message[:40]}'

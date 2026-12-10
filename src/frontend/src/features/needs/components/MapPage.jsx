@@ -5,10 +5,13 @@ import 'leaflet/dist/leaflet.css';
 import { fetchMapNeeds } from '../api/needsApi';
 import NeedMarker from './NeedMarker';
 import NeedDetailCard from './NeedDetailCard';
+import FlagDialog from './FlagDialog';
 
 const DEFAULT_CENTER = [20, 0];
 const CATEGORIES = ['', 'water', 'food', 'education', 'health', 'construction', 'other'];
 const URGENCIES = ['', 'critical', 'medium', 'low'];
+const RADII = ['', '5', '10', '25', '50', '100'];
+const TILE_ERROR_THRESHOLD = 4;
 
 function loadPendingFromSession() {
   try {
@@ -23,13 +26,25 @@ export default function MapPage() {
   const [needs, setNeeds] = useState([]);
   const [pendingNeeds, setPendingNeeds] = useState(loadPendingFromSession);
   const [selectedNeed, setSelectedNeed] = useState(null);
-  const [filters, setFilters] = useState({ category: '', urgency: '', q: '' });
+  const [filters, setFilters] = useState({ category: '', urgency: '', q: '', radius: '' });
   const [fetchError, setFetchError] = useState(false);
+  const [userPos, setUserPos] = useState(null);
+  const [geoError, setGeoError] = useState('');
+  const [tileErrors, setTileErrors] = useState(0);
+  const [mapKey, setMapKey] = useState(0);
+  const [flagTarget, setFlagTarget] = useState(null);
+  const [notice, setNotice] = useState('');
   const qTimer = useRef(null);
 
-  const loadNeeds = useCallback(async (params) => {
+  const loadNeeds = useCallback(async (f, pos) => {
     setFetchError(false);
     try {
+      const params = { category: f.category, urgency: f.urgency, q: f.q };
+      if (f.radius && pos) {
+        params.lat = pos.lat;
+        params.lng = pos.lng;
+        params.radius_km = f.radius;
+      }
       const clean = Object.fromEntries(
         Object.entries(params).filter(([, v]) => v !== '')
       );
@@ -47,30 +62,60 @@ export default function MapPage() {
     }
   }, []);
 
-  useEffect(() => { loadNeeds(filters); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { loadNeeds(filters, userPos); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleFilterChange(key, value) {
     const next = { ...filters, [key]: value };
     setFilters(next);
     if (key === 'q') {
       clearTimeout(qTimer.current);
-      qTimer.current = setTimeout(() => loadNeeds(next), 400);
+      qTimer.current = setTimeout(() => loadNeeds(next, userPos), 400);
+    } else if (key === 'radius' && value && !userPos) {
+      // Distance filter needs the volunteer's position
+      setGeoError('');
+      if (!navigator.geolocation) {
+        setGeoError('Your browser does not support location access.');
+        setFilters(f => ({ ...f, radius: '' }));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setUserPos(p);
+          loadNeeds(next, p);
+        },
+        () => {
+          setGeoError('Location access was denied, so the distance filter is unavailable.');
+          setFilters(f => ({ ...f, radius: '' }));
+        },
+      );
     } else {
-      loadNeeds(next);
+      loadNeeds(next, userPos);
     }
   }
 
   function handleRetry() {
     setFetchError(false);
-    loadNeeds(filters);
+    setTileErrors(0);
+    setMapKey(k => k + 1); // remount the map so tiles are requested again
+    loadNeeds(filters, userPos);
   }
+
+  const mapUnavailable = tileErrors >= TILE_ERROR_THRESHOLD;
 
   function handleOfferHelp(need) {
     navigate(`/needs/${need.id}/offer`);
   }
 
   function handleFlag(need) {
-    alert(`UC6 (Flag) is not yet implemented. Need: ${need.title}`);
+    setFlagTarget(need);
+  }
+
+  function handleFlagged() {
+    setFlagTarget(null);
+    setSelectedNeed(null);
+    setNotice('Thanks — the need is now marked "Under review".');
+    loadNeeds(filters, userPos);
   }
 
   const allVisible = needs.length + pendingNeeds.length;
@@ -103,7 +148,20 @@ export default function MapPage() {
             <option key={u} value={u}>{u ? u.charAt(0).toUpperCase() + u.slice(1) : 'All urgencies'}</option>
           ))}
         </select>
+        <select
+          value={filters.radius}
+          onChange={e => handleFilterChange('radius', e.target.value)}
+          style={styles.select}
+          aria-label="Distance"
+        >
+          {RADII.map(r => (
+            <option key={r} value={r}>{r ? `Within ${r} km` : 'Any distance'}</option>
+          ))}
+        </select>
       </div>
+
+      {geoError && <div style={styles.fetchError}>{geoError}</div>}
+      {notice && <div style={styles.pendingBanner}>{notice}</div>}
 
       {pendingNeeds.length > 0 && (
         <div style={styles.pendingBanner}>
@@ -118,11 +176,19 @@ export default function MapPage() {
         </div>
       )}
 
+      {mapUnavailable && (
+        <div style={styles.fetchError}>
+          The map is temporarily unavailable.
+          <button onClick={handleRetry} style={styles.retryInline}>Retry</button>
+        </div>
+      )}
+
       {!fetchError && allVisible === 0 && (
         <div style={styles.noResults}>No matching needs found.</div>
       )}
 
       <MapContainer
+        key={mapKey}
         center={DEFAULT_CENTER}
         zoom={2}
         style={styles.map}
@@ -130,6 +196,10 @@ export default function MapPage() {
       >
         <TileLayer
           url="https://tile.openstreetmap.bzh/br/{z}/{x}/{y}.png"
+          eventHandlers={{
+            tileerror: () => setTileErrors(n => n + 1),
+            tileload: () => setTileErrors(0),
+          }}
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         />
         {needs.map(need => (
@@ -148,6 +218,14 @@ export default function MapPage() {
         <span style={styles.legendItem}><span style={{...styles.dot, background:'#16a34a'}}/>In progress</span>
         <span style={styles.legendItem}><span style={{...styles.dot, background:'#6b7280'}}/>Flagged</span>
       </div>
+
+      {flagTarget && (
+        <FlagDialog
+          need={flagTarget}
+          onClose={() => setFlagTarget(null)}
+          onFlagged={handleFlagged}
+        />
+      )}
 
       {selectedNeed && (
         <NeedDetailCard
